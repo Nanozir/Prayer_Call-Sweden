@@ -3,6 +3,17 @@
 Versionsnumren följer [semantisk versionering](https://semver.org/lang/sv/):
 `STOR.MINDRE.FIX` – FIX för buggrättningar, MINDRE för nya funktioner, STOR för stora förändringar.
 
+## [1.11.0] – 2026-12-07
+
+### Fixat
+- **Notisen om utgånget schema** använder nu schemats egen tid i stället för telefonens klocka.
+
+### Ändrat
+- **Uppdaterad plattform:** appen bygger nu på Capacitor 9 (Android SDK 37, iOS 16). Android-appen kräver
+  nu **Android 8.0 eller senare**; telefoner med Android 7 får inte längre uppdateringar.
+- Kanter till kanter (edge-to-edge) på Android och ny startpunkt för iPhone-appen.
+- Uppdaterade beroenden (pdfjs-dist, Google Services m.fl.).
+
 ## [1.10.0] – 2026-10-31
 
 ### Nytt
