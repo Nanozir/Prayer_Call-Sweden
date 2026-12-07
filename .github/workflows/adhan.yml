@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Installera ffmpeg (förbyggd, från npm)
         run: npm install --no-save ffmpeg-static@5.3.0
       - name: Hämta och bearbeta
