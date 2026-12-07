@@ -4,7 +4,7 @@
 
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { PRAYERS, stockholmToDate, monthLabel, MONTHS_SV, notificationId } from './time.js';
+import { PRAYERS, stockholmToDate, monthLabel, MONTHS_SV, notificationId, nowInStockholm } from './time.js';
 import { coverageEnd, scheduleStatus, REMINDER_MINUTES } from './store.js';
 import { withEstimates } from './estimate.js';
 import { updateWidget, setAlarms, cancelAlarms, alarmStatus } from './native.js';
@@ -76,7 +76,7 @@ export { notificationId };
 export function prayerNotifications(schedules, settings, now, reserve = 0, max = MAX) {
   const list = [];
   for (const sched of Object.values(schedules)) {
-    if (scheduleStatus(sched) === 'expired') continue;
+    if (scheduleStatus(sched, nowInStockholm(now)) === 'expired') continue;
     sched.days.forEach((row, d) => {
       row.forEach((minutes, p) => {
         const prayer = PRAYERS[p];
@@ -114,7 +114,7 @@ export function prayerNotifications(schedules, settings, now, reserve = 0, max =
 }
 
 export function reminderNotifications(schedules, now, settings = {}) {
-  const end = coverageEnd(schedules);
+  const end = coverageEnd(schedules, nowInStockholm(now));
   if (!end) return [];
   const label = monthLabel(end.year, end.month);
   const next = end.month === 12 ? { year: end.year + 1, month: 1 } : { year: end.year, month: end.month + 1 };

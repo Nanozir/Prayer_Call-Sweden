@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prayerNotifications, widgetPrayers, notificationId } from '../src/notify.js';
+import { prayerNotifications, reminderNotifications, widgetPrayers, notificationId } from '../src/notify.js';
 import { DEFAULT_SETTINGS, REMINDER_MINUTES, cleanBefore } from '../src/store.js';
 
 // 1 Nov 2026: Fajr 05:06, Dhohr 11:49 (Stockholm, UTC+1)
@@ -72,4 +72,12 @@ test('ids are unique, stable and in range over a month, all slots and the far fu
   assert.equal(notificationId(2026, 11, 1, 0, 0), notificationId(2026, 11, 1, 0, 0));
   assert.ok(notificationId(2099, 12, 31, 5, 15) < 2 ** 31 - 1);
   assert.ok(notificationId(2099, 12, 31, 5, 15) < 2_000_000_000);
+});
+
+test('the given "now" decides what is expired, not the real clock (tests must not rot)', () => {
+  const old = { year: 2020, month: 1, days: Array.from({ length: 31 }, () => [360, 500, 720, 840, 960, 1100]) };
+  const then = new Date('2020-01-01T00:00:00Z');
+  assert.equal(prayerNotifications({ '2020-01': old }, opts(), then).filter((n) => n.schedule.at < new Date('2020-01-02T00:00:00Z')).length, 5);
+  const rem = reminderNotifications({ '2020-01': old }, then);
+  assert.deepEqual(rem.map((r) => r.schedule.at.toISOString()), ['2020-01-28T11:00:00.000Z', '2020-02-01T08:00:00.000Z']);
 });
