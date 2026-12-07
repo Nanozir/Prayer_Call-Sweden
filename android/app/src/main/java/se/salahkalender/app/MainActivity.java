@@ -2,6 +2,7 @@ package se.salahkalender.app;
 
 import android.content.Intent;
 import android.os.Bundle;
+import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -9,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SalahNativePlugin.class);
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
     }
 
     // Opening the app while an alarm rings goes straight to the screen with "Stäng av".
