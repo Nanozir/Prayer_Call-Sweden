@@ -5,7 +5,7 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PRAYERS, stockholmToDate, monthLabel, MONTHS_SV, notificationId, nowInStockholm } from './time.js';
-import { coverageEnd, scheduleStatus, REMINDER_MINUTES } from './store.js';
+import { coverageEnd, REMINDER_MINUTES } from './store.js';
 import { withEstimates } from './estimate.js';
 import { updateWidget, setAlarms, cancelAlarms, alarmStatus } from './native.js';
 import { alarmTimes } from './alarm.js';
@@ -76,7 +76,8 @@ export { notificationId };
 export function prayerNotifications(schedules, settings, now, reserve = 0, max = MAX) {
   const list = [];
   for (const sched of Object.values(schedules)) {
-    if (scheduleStatus(sched, nowInStockholm(now)) === 'expired') continue;
+    // No skipping of past months here: the `time <= now` check below drops passed times, and
+    // Isha after midnight on a month's last day falls on the 1st of the next month.
     sched.days.forEach((row, d) => {
       row.forEach((minutes, p) => {
         const prayer = PRAYERS[p];

@@ -81,3 +81,12 @@ test('the given "now" decides what is expired, not the real clock (tests must no
   const rem = reminderNotifications({ '2020-01': old }, then);
   assert.deepEqual(rem.map((r) => r.schedule.at.toISOString()), ['2020-01-28T11:00:00.000Z', '2020-02-01T08:00:00.000Z']);
 });
+
+test('Isha after midnight on the last day of a month is still notified after the month has ended', () => {
+  // 30 June: Isha 00:30 the following night (stored as 1470). Rescheduled at 00:05 on 1 July (Stockholm).
+  const june = { year: 2026, month: 6, days: Array.from({ length: 30 }, () => [150, 220, 780, 1080, 1340, 1470]) };
+  const list = prayerNotifications({ '2026-06': june }, opts(), new Date('2026-06-30T22:05:00Z'));
+  assert.equal(list.length, 1);
+  assert.match(list[0].title, /dags för Isha/);
+  assert.equal(list[0].schedule.at.toISOString(), '2026-06-30T22:30:00.000Z');
+});
