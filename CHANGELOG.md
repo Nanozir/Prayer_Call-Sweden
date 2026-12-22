@@ -3,6 +3,12 @@
 Versionsnumren följer [semantisk versionering](https://semver.org/lang/sv/):
 `STOR.MINDRE.FIX` – FIX för buggrättningar, MINDRE för nya funktioner, STOR för stora förändringar.
 
+## [1.11.1] – 2026-12-21
+
+### Fixat
+- **Isha efter midnatt sista dagen i månaden** fick ingen notis om appen öppnades efter midnatt
+  (t.ex. 30 juni med Isha 00:30, appen öppnad 00:05 den 1 juli). Nu kommer notisen som vanligt.
+
 ## [1.11.0] – 2026-12-07
 
 ### Fixat
