@@ -23,7 +23,7 @@ import androidx.core.app.NotificationCompat;
 /**
  * Rings an alarm: looping sound on the alarm stream, vibration and a full-screen notification
  * (AlarmActivity). Stops after 5 minutes, or on dismiss/snooze. Foreground type systemExempted
- * (allowed because the app holds the exact-alarm permission).
+ * when the app holds the exact-alarm permission, otherwise shortService (at most 3 minutes).
  */
 public class AlarmService extends Service {
     static final String ACTION_START = "se.salahkalender.app.ALARM_START";
@@ -33,6 +33,7 @@ public class AlarmService extends Service {
     static final String CHANNEL = "alarm";
     static final int NOTIFICATION_ID = 2_000_000_060;
     static final long MAX_RING_MS = 5 * 60_000L;
+    static final long SHORT_RING_MS = 150_000L; // shortService must end within 3 minutes
     static final long SNOOZE_MS = 5 * 60_000L;
     static volatile boolean ringing = false;
     static volatile boolean stopRequested = false; // set by AlarmActivity's buttons, so the app doesn't reopen it
@@ -73,17 +74,11 @@ public class AlarmService extends Service {
 
     private void startRinging() {
         createChannel();
-        Notification n = buildNotification();
-        try {
-            if (Build.VERSION.SDK_INT >= 34) {
-                startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
-            } else {
-                startForeground(NOTIFICATION_ID, n);
-            }
-        } catch (Exception e) {
-            // Without the exact-alarm permission the system refuses the service type; still show the notification.
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null) nm.notify(NOTIFICATION_ID, n);
+        long ringMs = enterForeground(buildNotification());
+        if (ringMs == 0) {
+            AlarmFallback.show(this, title, body);
+            stopRinging();
+            return;
         }
         ringing = true;
         stopRequested = false;
@@ -94,7 +89,37 @@ public class AlarmService extends Service {
         vibrate();
         showScreen();
         handler.removeCallbacks(timeout);
-        handler.postDelayed(timeout, MAX_RING_MS);
+        handler.postDelayed(timeout, ringMs);
+    }
+
+    /** Returns how long the alarm may ring, or 0 when the system refuses a foreground service. */
+    private long enterForeground(Notification n) {
+        if (Build.VERSION.SDK_INT < 34) {
+            try {
+                startForeground(NOTIFICATION_ID, n);
+                return MAX_RING_MS;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+        try {
+            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
+            return MAX_RING_MS;
+        } catch (Exception e) {
+            // This type needs the exact-alarm permission. Not entering the foreground at all would crash the app.
+        }
+        try {
+            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
+            return SHORT_RING_MS;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** The system's own time limit for shortService. */
+    @Override
+    public void onTimeout(int startId) {
+        stopRinging();
     }
 
     /** Works when the app is visible; otherwise Android only allows the full-screen notification. */
@@ -218,6 +243,7 @@ public class AlarmService extends Service {
         handler.removeCallbacks(timeout);
         stopPlayers();
         ringing = false;
+        sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName())); // closes AlarmActivity
         super.onDestroy();
     }
 }

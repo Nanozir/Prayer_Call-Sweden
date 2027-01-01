@@ -140,7 +140,9 @@ export function reminderNotifications(schedules, now, settings = {}) {
 
 // Android: real alarm clocks (AlarmManager.setAlarmClock, rings until dismissed).
 // iPhone: no such thing before iOS 26, so a notification with sound at the alarm time.
-const ANDROID_ALARMS = 14;
+// Android gets the whole list: AlarmScheduler keeps it and sets the next ones each time an
+// alarm rings, so alarms go on to the end of the schedule without the app being opened.
+const ANDROID_ALARMS = 2500;
 const IOS_ALARMS = 8;
 
 function iosAlarmNotifications(alarms) {
@@ -175,7 +177,10 @@ export async function rescheduleAll(schedules, settings) {
   const effective = withEstimates(schedules, settings);
   const alarms = alarmTimes(effective, settings, now, android ? ANDROID_ALARMS : IOS_ALARMS);
   // Alarms need no notification permission to ring, so set them before checking it.
-  if (android) await (alarms.length ? setAlarms(alarms) : cancelAlarms());
+  // cancelAlarms also silences a ringing or snoozed alarm, so only when all are switched off –
+  // not when the schedule's last alarm happens to be ringing.
+  const alarmsOn = PRAYERS.some((p) => settings.alarms?.[p.key]?.on);
+  if (android) await (alarmsOn ? setAlarms(alarms) : cancelAlarms());
 
   const perms = await ensurePermissions();
   if (!perms.display) return { scheduled: 0, native: true, denied: true, alarms: alarms.length };

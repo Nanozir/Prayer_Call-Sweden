@@ -36,5 +36,8 @@ test('alarm rows only when alarms are on, and only on Android', () => {
   const items = healthItems(facts, null, true, true);
   assert.equal(items.find((i) => i.id === 'alarm-exact').ok, false);
   assert.equal(items.find((i) => i.id === 'alarm-fullscreen').ok, true);
+  assert.ok(!items.some((i) => i.id === 'alarm-notify'));
+  const muted = healthItems({ ...facts, alarm: { ...facts.alarm, canNotify: false } }, null, true, true);
+  assert.equal(muted.find((i) => i.id === 'alarm-notify').ok, false);
   assert.ok(!healthItems({ ...facts, platform: 'ios' }, null, true, true).some((i) => i.id.startsWith('alarm')));
 });

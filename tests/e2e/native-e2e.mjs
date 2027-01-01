@@ -100,9 +100,10 @@ const storage = { schedules: JSON.stringify({ '2026-10': october }), settings: J
   await page.waitForSelector('.alarm-row select');
   const alarms = await page.evaluate(() => window.__mock.alarms);
   const fajr9 = Date.UTC(2026, 9, 9) + (october.days[8][0] - 120 - 15) * 60_000; // 9 Oct is UTC+2
-  check(alarms.length === 14, `Alarm: ${alarms.length} alarm inlagda (max 14)`);
+  // From 9 Oct to the last day the schedule covers, so they never run out early.
+  check(alarms.length === 23, `Alarm: ${alarms.length} alarm inlagda (9–31 okt, hela schemat)`);
   check(alarms[0].at === fajr9, `Alarm: första alarmet 15 min före Fajr (${new Date(alarms[0].at).toISOString()})`);
-  check(new Set(alarms.map((a) => a.id)).size === 14 && alarms.every((a) => a.title && a.body), 'Alarm: unika ID och text');
+  check(new Set(alarms.map((a) => a.id)).size === alarms.length && alarms.every((a) => a.title && a.body), 'Alarm: unika ID och text');
   const next = await page.$eval('.alarm-next', (e) => e.textContent);
   check(/^Nästa alarm: fre \d\d:\d\d$/.test(next), `Alarm: ${next}`);
   check((await page.$$('.alarm-warn .warn-text')).length === 2, 'Alarm: varning när exakta alarm och låsskärm saknas');

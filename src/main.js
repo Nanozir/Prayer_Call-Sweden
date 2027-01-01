@@ -928,11 +928,12 @@ function renderSettings() {
     const warn = alarmEl('warn');
     const st = plat === 'android' && PRAYERS.some((p) => s.alarms[p.key].on) ? await alarmStatus() : null;
     const problems = [];
-    if (st?.canScheduleExact === false) problems.push(['Utan tillståndet "Alarm och påminnelser" kan alarmen inte ringa i tid.', 'Tillåt alarm', 'exact']);
+    if (st?.canScheduleExact === false) problems.push(['Utan tillståndet "Alarm och påminnelser" kan alarmen ringa sent, ibland mycket sent.', 'Tillåt alarm', 'exact']);
     if (st?.canFullScreen === false) problems.push(['Alarmet får inte visas över låsskärmen – du ser bara en notis.', 'Tillåt på låsskärmen', 'fullscreen']);
+    if (st?.canNotify === false) problems.push(['Notiser är avstängda. Då syns inte alarmet, och ibland hörs det inte heller.', 'Tillåt notiser', 'notifications']);
     warn.replaceChildren(...problems.map(([text, label, which]) => {
       const box = h(`<div class="warn-text"><span>${esc(text)}</span><br><button class="secondary small">${esc(label)}</button></div>`);
-      box.querySelector('button').onclick = async () => { await openAlarmSettings(which); setTimeout(drawAlarmWarn, 800); };
+      box.querySelector('button').onclick = async () => { await (which === 'notifications' ? openNotificationSettings() : openAlarmSettings(which)); setTimeout(drawAlarmWarn, 800); };
       return box;
     }));
   };

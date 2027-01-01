@@ -22,16 +22,23 @@ export function healthItems(facts, battery, hasToday, alarmsOn = false) {
     });
   }
   if (android && alarmsOn && facts.alarm) {
-    const { canScheduleExact, canFullScreen } = facts.alarm;
+    const { canScheduleExact, canFullScreen, canNotify } = facts.alarm;
     items.push({
       id: 'alarm-exact', ok: canScheduleExact !== false,
-      text: canScheduleExact !== false ? 'Alarmen får ringa exakt' : 'Alarmen kan inte ringa utan tillståndet "Alarm och påminnelser".',
+      text: canScheduleExact !== false ? 'Alarmen får ringa exakt' : 'Utan tillståndet "Alarm och påminnelser" kan alarmen ringa sent, ibland mycket sent.',
       action: 'alarm-exact',
     }, {
       id: 'alarm-fullscreen', ok: canFullScreen !== false,
       text: canFullScreen !== false ? 'Alarmen får visas på låsskärmen' : 'Alarmet får inte visas över låsskärmen – du ser bara en notis.',
       action: 'alarm-fullscreen',
     });
+    if (canNotify === false) {
+      items.push({
+        id: 'alarm-notify', ok: false,
+        text: 'Utan notiser syns inte alarmet, och ibland hörs det inte heller.',
+        action: 'notification-settings',
+      });
+    }
   }
   if (battery) {
     const extra = KNOWN_KILLERS.test(battery.manufacturer ?? '')
