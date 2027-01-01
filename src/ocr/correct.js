@@ -6,9 +6,9 @@ import { isDst, MONTHS_SV, daysInMonth } from '../time.js';
 
 // Minutes a value may differ from what its neighbours predict. Real schedules are
 // smooth: in the mosque's October table every time is within 0.5 min of the
-// average of the day before and after, so 1.5 min catches even 2-minute misreads.
+// average of the day before and after, so 1.25 min catches even 2-minute misreads.
 // At the start/end of a month the estimate is one-sided and less precise.
-const TOLERANCE = 1.5;
+const TOLERANCE = 1.25;
 const TOLERANCE_EDGE = 2;
 
 export function digitsOf(text) {
@@ -128,6 +128,20 @@ export function correctTable(rawRows, year, month) {
     }
   }
   return { days, flags };
+}
+
+/**
+ * Which table bands are days? hasTimes[i] tells whether times could be read in band i.
+ * Returns [start, end). Only bands outside the days (heading, footer) are dropped: an
+ * unreadable band between them is still a day, or every later day would get the wrong date.
+ */
+export function dayBands(hasTimes, dayCount) {
+  let start = hasTimes.indexOf(true), end = hasTimes.lastIndexOf(true) + 1;
+  if (start < 0) return [0, 0];
+  // Exactly a heading plus the days of the month: the first/last day may be unreadable too.
+  if (hasTimes.length === dayCount + 1 && !hasTimes[0]) { start = 1; end = hasTimes.length; }
+  else if (hasTimes.length === dayCount) { start = 0; end = dayCount; }
+  return [start, end];
 }
 
 // Checks one day: prayers must come in order. Returns list of problem columns.

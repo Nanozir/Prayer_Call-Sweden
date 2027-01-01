@@ -3,6 +3,20 @@
 Versionsnumren följer [semantisk versionering](https://semver.org/lang/sv/):
 `STOR.MINDRE.FIX` – FIX för buggrättningar, MINDRE för nya funktioner, STOR för stora förändringar.
 
+## [1.12.0] – 2027-01-01
+
+### Nytt
+- **Foton av pappersscheman:** tabellen hittas nu även när pappret är fotat snett, i vinkel eller är böjt.
+  Tidigare krävdes helt raka linjer, så ett vanligt handhållet foto gav inga tider alls.
+
+### Fixat
+- **Fel dag vid oskarpa bilder:** en rad som inte gick att läsa hoppades över, så alla följande dagar fick
+  nästa dags tider utan varning. Nu behålls raden och markeras för granskning.
+- **Mörka foton** tolkas inte längre som skärmdumpar i mörkt läge.
+- Läsfel på 2 minuter upptäcks oftare.
+- **PDF-scheman:** saknas en tid på en rad hamnar inte längre följande dagars tider på fel dag.
+- **PDF-scheman:** Isha efter midnatt (t.ex. 00:15) räknas nu till rätt dygn.
+
 ## [1.11.1] – 2026-12-21
 
 ### Fixat

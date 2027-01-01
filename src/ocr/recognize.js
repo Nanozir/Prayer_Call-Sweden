@@ -3,8 +3,10 @@
 
 import { createWorker } from 'tesseract.js';
 import { detectGrid, otsu } from './grid.js';
+import { detectWarpedGrid, flatten } from './warp.js';
 import { sauvola, isDarkBackground, cellScale, stretchContrast } from './binarize.js';
-import { correctTable, detectMonthYear, digitsOf } from './correct.js';
+import { daysInMonth } from '../time.js';
+import { correctTable, dayBands, detectMonthYear, digitsOf } from './correct.js';
 
 const MAX_SIDE = 2400;
 
@@ -129,6 +131,20 @@ function toGray(canvas) {
   return gray;
 }
 
+function grayToCanvas(gray, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(width, height);
+  for (let i = 0; i < gray.length; i++) {
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = gray[i];
+    img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}
+
 // Inverts the canvas in place (dark-mode screenshots: light text on dark background).
 function invertCanvas(canvas) {
   const ctx = canvas.getContext('2d');
@@ -190,19 +206,34 @@ function looksLikeTime(text) {
  */
 export async function readSchedule(file, onProgress = () => {}) {
   onProgress(0, 'Läser bilden…');
-  const canvas = await loadImage(file);
-  // A ruled table has dark lines on a light background. If none is found, try the
-  // inverted image (dark-mode screenshot: light text on dark) before giving up.
-  let gray = toGray(canvas);
-  let grid = detectGrid(gray, canvas.width, canvas.height);
+  let canvas = await loadImage(file);
+  // A ruled table has dark lines on a light background. If no straight lines are
+  // found, try the inverted image (dark-mode screenshot: light text on dark).
+  const gray = toGray(canvas);
+  const { width, height } = canvas;
+  const inverted = gray.map((v) => 255 - v);
+  let grid = detectGrid(gray, width, height);
+  let invert = false;
   if (!grid) {
-    const inverted = gray.map((v) => 255 - v);
-    const invGrid = detectGrid(inverted, canvas.width, canvas.height);
-    if (invGrid || isDarkBackground(gray)) {
-      invertCanvas(canvas);
-      gray = inverted;
-      grid = invGrid;
-    }
+    grid = detectGrid(inverted, width, height);
+    invert = !!grid;
+  }
+  // Hand-held photos: the paper is tilted or curled, so few or no lines are straight.
+  // Follow the bent lines instead and flatten the table before reading it. The photo
+  // is tried as it is first: a dim photo of white paper is dark, but not inverted.
+  let warped = null;
+  for (const inv of grid ? [invert] : [false, true]) {
+    const source = stretchContrast(inv ? inverted : gray);
+    const found = detectWarpedGrid(source, width, height);
+    if (!found || found.rows <= (grid?.rows.length ?? 0)) continue;
+    warped = flatten(source, width, height, found.points);
+    break;
+  }
+  if (warped) {
+    canvas = grayToCanvas(warped.gray, warped.width, warped.height);
+    grid = { rows: warped.rows, cols: warped.cols };
+  } else if (invert || (!grid && isDarkBackground(gray))) {
+    invertCanvas(canvas);
   }
 
   const worker = await newWorker(onProgress);
@@ -220,7 +251,7 @@ export async function readSchedule(file, onProgress = () => {}) {
     let method;
     if (grid) {
       method = 'grid';
-      const cells = await readGridCells(worker, canvas, grid, onProgress);
+      const cells = await readGridCells(worker, canvas, grid, daysInMonth(y, m), onProgress);
       const first = correctTable(cells.map((row) => row.map((cell) => cell.text)), y, m);
       rawRows = await rereadFlagged(worker, canvas, cells, first.flags, onProgress);
     } else {
@@ -238,7 +269,7 @@ export async function readSchedule(file, onProgress = () => {}) {
   }
 }
 
-async function readGridCells(worker, canvas, grid, onProgress) {
+async function readGridCells(worker, canvas, grid, dayCount, onProgress) {
   await worker.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789:' });
   const { rows, cols } = grid;
   const timeCols = cols.slice(-7); // last 6 columns hold Fajr..Isha
@@ -258,8 +289,8 @@ async function readGridCells(worker, canvas, grid, onProgress) {
     rowsOut.push(cells);
     onProgress(0.1 + (0.8 * (r + 1)) / bands, `Läser rad ${r + 1} av ${bands}…`);
   }
-  // Drop header/footer bands that do not contain times.
-  return rowsOut.filter((cells) => cells.filter((cell) => looksLikeTime(cell.text)).length >= 3);
+  const hasTimes = rowsOut.map((cells) => cells.filter((cell) => looksLikeTime(cell.text)).length >= 3);
+  return rowsOut.slice(...dayBands(hasTimes, dayCount));
 }
 
 // Cells the first pass could not trust are read again with other clean-ups

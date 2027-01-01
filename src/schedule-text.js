@@ -42,15 +42,21 @@ export function parseScheduleText(text) {
     const iso = /\b(20\d\d)-(\d\d)-(\d\d)\b/.exec(line);
     const rest = iso ? line.slice(iso.index + iso[0].length) : line;
     const times = [...rest.matchAll(TIME)].map((m) => +m[1] * 60 + +m[2]);
-    if (times.length < 6) continue;
-    const lead = /^(\d{1,2})(?!\s*[:.]\d)\b/.exec(rest.trim());
+    // A row inside the table that lacks a time still counts as a day, so the days
+    // after it are not shifted. It is left empty (red) for the user to fill in.
+    const partial = times.length < 6;
+    if (partial && (times.length < 3 || !rows.length)) continue;
+    // Day number first on the line, possibly after a weekday: "10 …" or "Tis 10 …".
+    const lead = /^(?:\p{L}+\.?\s+)?(\d{1,2})(?!\s*[:.]\d)\b/u.exec(rest.trim());
+    if (!partial && times[order[5]] < 180) times[order[5]] += 1440; // Isha after midnight
     rows.push({
       year: iso ? +iso[1] : null, month: iso ? +iso[2] : null,
       day: iso ? +iso[3] : lead ? +lead[1] : null,
-      times: order.map((k) => times[k]),
+      times: partial ? null : order.map((k) => times[k]),
     });
   }
-  if (rows.length < 7) return null;
+  const rowCount = rows.filter((r) => r.times).length;
+  if (rowCount < 7) return null;
 
   // Month from the dates in the table (most common), else from the heading.
   const counts = {};
@@ -66,7 +72,7 @@ export function parseScheduleText(text) {
   rows.forEach((r, idx) => {
     if (r.year && (r.year !== year || r.month !== month)) return;
     const i = (r.day ?? idx + 1) - 1;
-    if (i < 0 || i >= n) return;
+    if (i < 0 || i >= n || !r.times) return;
     days[i] = r.times;
     flags[i] = r.times.map(() => 'ok');
   });
@@ -74,7 +80,7 @@ export function parseScheduleText(text) {
 
   return {
     year: year ?? null, month: month ?? null, days, flags,
-    rowCount: rows.length,
+    rowCount,
     source: /islam\.nu/i.test(text) ? 'islam.nu' : null,
   };
 }
