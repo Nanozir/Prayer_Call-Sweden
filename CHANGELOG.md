@@ -3,6 +3,17 @@
 Versionsnumren följer [semantisk versionering](https://semver.org/lang/sv/):
 `STOR.MINDRE.FIX` – FIX för buggrättningar, MINDRE för nya funktioner, STOR för stora förändringar.
 
+## [1.12.1] – 2027-01-01
+
+### Fixat
+- **Android-alarmen tystnade efter några dagar** om appen inte öppnades, eftersom bara 14 alarm lades in
+  åt gången. Nu fylls de på varje gång ett alarm ringer, ända tills schemat tar slut.
+- **Alarm utan tillståndet "Alarm och påminnelser"** kunde utebli helt på nyare Android. Nu ringer de ändå,
+  som en notis med upprepat böneutrop, men kan komma sent. Appen varnar
+  om det, och även om notiser är avstängda.
+- **Alarm som tystnat när tillståndet togs bort** läggs in igen automatiskt inom några timmar.
+- Stänger du av alla alarm avbryts även ett alarm som ringer eller är snoozat.
+
 ## [1.12.0] – 2027-01-01
 
 ### Nytt

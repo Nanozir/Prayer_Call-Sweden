@@ -8,6 +8,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.content.SharedPreferences;
 import android.app.NotificationManager;
+import androidx.core.app.NotificationManagerCompat;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import com.getcapacitor.JSArray;
@@ -75,11 +76,11 @@ public class SalahNativePlugin extends Plugin {
 
     @PluginMethod
     public void cancelAlarms(PluginCall call) {
-        AlarmScheduler.cancelAll(getContext());
+        AlarmScheduler.switchOff(getContext());
         call.resolve();
     }
 
-    /** Whether alarms may be exact and shown over the lock screen. */
+    /** Whether alarms may be exact, shown over the lock screen and shown as notifications at all. */
     @PluginMethod
     public void alarmStatus(PluginCall call) {
         Context ctx = getContext();
@@ -91,6 +92,7 @@ public class SalahNativePlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("canScheduleExact", AlarmScheduler.canScheduleExact(ctx));
         ret.put("canFullScreen", fullScreen);
+        ret.put("canNotify", NotificationManagerCompat.from(ctx).areNotificationsEnabled());
         call.resolve(ret);
     }
 
