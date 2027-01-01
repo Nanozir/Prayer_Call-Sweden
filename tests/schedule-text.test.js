@@ -43,3 +43,24 @@ test('flags times out of order and returns null without a table', () => {
   assert.equal(r.flags[2][4], 'uncertain');
   assert.equal(parseScheduleText('Hej\n12:00 13:00'), null);
 });
+
+test('a row missing a time does not shift the following days', () => {
+  const row = (d, prefix) => `${prefix}05:${String(d + 9).padStart(2, '0')} 07:25${d === 4 ? '' : ' 11:50'} 13:43 16:13 18:25`;
+  for (const prefix of [(d) => `Tis ${d} `, (d) => `${d} `, () => '']) {
+    const lines = Array.from({ length: 30 }, (_, i) => row(i + 1, prefix(i + 1)));
+    const r = parseScheduleText(['november 2026', ...lines].join('\n'));
+    assert.equal(r.days[2][0], 312);
+    assert.deepEqual(r.days[3], new Array(6).fill(null));
+    assert.equal(r.flags[3][0], 'uncertain');
+    assert.equal(r.days[4][0], 314);
+    assert.equal(r.days[29][0], 339);
+    assert.equal(r.rowCount, 29);
+  }
+});
+
+test('Isha after midnight belongs to the evening before', () => {
+  const lines = Array.from({ length: 30 }, (_, i) => `${i + 1} 02:30 04:00 13:10 17:30 22:20 00:15`);
+  const r = parseScheduleText(['juni 2027', ...lines].join('\n'));
+  assert.equal(r.days[0][5], 1455);
+  assert.equal(r.flags[0][5], 'ok');
+});

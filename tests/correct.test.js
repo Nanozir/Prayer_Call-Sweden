@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { correctTable, detectMonthYear, validateSchedule } from '../src/ocr/correct.js';
+import { correctTable, detectMonthYear, validateSchedule, dayBands } from '../src/ocr/correct.js';
 import { fmt } from '../src/time.js';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/karlstad-oktober-2026.json', import.meta.url)));
@@ -46,4 +46,14 @@ test('uses an alternative reading when the primary one does not fit', () => {
   const { days, flags } = correctTable(raw, fx.year, fx.month);
   assert.equal(fmt(days[10][3]), '15:26');
   assert.equal(flags[10][3], 'corrected');
+});
+
+test('dayBands keeps unreadable days so later days keep their date', () => {
+  const bands = (n, unreadable) => Array.from({ length: n }, (_, i) => !unreadable.includes(i));
+  assert.deepEqual(dayBands(bands(32, [0]), 31), [1, 32]);
+  assert.deepEqual(dayBands(bands(32, [0, 3, 4]), 31), [1, 32]);
+  assert.deepEqual(dayBands(bands(32, [0, 1, 31]), 31), [1, 32]); // first and last day
+  assert.deepEqual(dayBands(bands(31, [0]), 31), [0, 31]); // no heading band
+  assert.deepEqual(dayBands(bands(34, [0, 1, 9, 33]), 31), [2, 33]); // extra heading and footer
+  assert.deepEqual(dayBands([false, false], 31), [0, 0]);
 });
